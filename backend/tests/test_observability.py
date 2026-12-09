@@ -54,13 +54,8 @@ def test_init_sentry_initializes_with_dsn() -> None:
     options = dict(mock_init.call_args.kwargs)
     (integration,) = options.pop("integrations")
     assert_that(integration).is_instance_of(LoggingIntegration)
-    # ERROR records become events and INFO and above breadcrumbs; none is sent
-    # as a Sentry Log.
-    # pylint: disable=protected-access
-    assert_that(integration._logs_handler).is_none()
-    assert_that(integration._event_handler.level).is_equal_to(logging.ERROR)
-    assert_that(integration._breadcrumb_handler.level).is_equal_to(logging.INFO)
-    # pylint: enable=protected-access
+    # How the integration routes log records is checked by behaviour in
+    # ``test_log_records_route_by_level_without_pii`` below.
     # Nothing the SDK collects on its own identifies a user or carries a
     # credential: no user info, cookies, request bodies, query strings or
     # stack-frame variables.
@@ -246,6 +241,63 @@ def test_outbound_request_breadcrumbs_keep_provider_keys_out(
     assert_that(http_crumbs).is_length(1)
     assert_that(http_crumbs[0]["data"]["url"]).is_equal_to("https://www.omdbapi.com/")
     assert_that(sentry_transport.serialized()).does_not_contain(provider_key)
+
+
+def test_log_records_route_by_level_without_pii(
+    sentry_transport: SentryEnvelopeRecorder,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """ERROR records are events, INFO and WARNING breadcrumbs, none a Sentry Log.
+
+    Also holds the redaction policy: no client identity or stack-frame
+    variable reaches the wire.
+    """
+    init_sentry(Settings(observability=ObservabilitySettings(sentry_dsn=_TEST_DSN)))
+    configure_logging()
+    caplog.set_level(logging.DEBUG)
+    logger = logging.getLogger("podex.tests.observability.routing")
+    logger.setLevel(logging.DEBUG)
+    # Built at run time: the source context sent with a frame would otherwise
+    # echo the literal.
+    local_secret = "-".join(("frame", "local", "secret", "7731"))
+
+    def fail() -> None:
+        secret_in_frame = local_secret
+        try:
+            raise RuntimeError("routing failure")
+        except RuntimeError:
+            logger.exception("routing failed")
+            assert_that(secret_in_frame).is_equal_to(local_secret)
+
+    logger.debug("debug-record")
+    logger.info("info-record")
+    logger.warning("warning-record")
+    fail()
+
+    events = sentry_transport.events()
+    # Only the ERROR record is an event.
+    assert_that(events).is_length(1)
+    event = events[0]
+    assert_that(event["level"]).is_equal_to("error")
+    assert_that(event["logentry"]["formatted"]).is_equal_to("routing failed")
+    # Records below ERROR are breadcrumbs, down to INFO and no lower.
+    messages = [
+        crumb["message"]
+        for crumb in event["breadcrumbs"]["values"]
+        if crumb.get("category") == logger.name
+    ]
+    assert_that(messages).contains("info-record", "warning-record")
+    assert_that(messages).does_not_contain("debug-record")
+    # No record is sent as a Sentry Log, and nothing identifying leaves.
+    item_types = {
+        item.type for envelope in sentry_transport.envelopes for item in envelope.items
+    }
+    assert_that(item_types).does_not_contain("log")
+    wire = sentry_transport.serialized()
+    assert_that(wire).does_not_contain(local_secret)
+    for frame in event["exception"]["values"][0]["stacktrace"]["frames"]:
+        assert_that(frame).does_not_contain_key("vars")
+    assert_that(event.get("user", {})).does_not_contain_key("ip_address", "email")
 
 
 def _hint(error: BaseException) -> dict[str, object]:
