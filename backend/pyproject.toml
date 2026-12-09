@@ -55,7 +55,7 @@ dev = [
   "assertpy>=1.1",
   "fakeredis[lua]>=2.26",
   "httpx>=0.28",
-  "lintro==0.184.0",
+  "lintro==0.184.1",
   "mypy>=1.14",
   # Match CI and local framework inference to the same Pylint/Astroid release.
   "pylint==4.1.5",
@@ -146,6 +146,15 @@ warn_unused_ignores = false
 module = ["boto3.*", "botocore.*"]
 ignore_missing_imports = true
 
+# assertpy 2.x ships inline type stubs: ``assert_that`` is a set of overloads
+# bounded by large structural protocols. Following them makes a cold mypy run
+# exceed lintro's 60 s limit in CI (lintro 0.184.1 image). Treat assertpy as
+# untyped (``Any``), as it was before 2.x. py-lintro applies the same override.
+[[tool.mypy.overrides]]
+module = ["assertpy"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
 [tool.lintro]
 line_length = 88
 
@@ -181,9 +190,11 @@ module-rgx = "(?:[a-z_][a-z0-9_]*|[0-9]{4}_[a-z0-9_]+)$"
 [tool.pylint.main]
 # The CI image runs standalone Pylint without application dependencies.
 init-hook = "import runpy; runpy.run_path('scripts/ci/quality/pylint_environment.py', run_name='__main__')"
-# Isolate inference caches between workers when analysing ORM mappings and the
-# Alembic proxy modules together; this also bounds local/CI analysis time.
-jobs = 4
+# Run serially. The lintro 0.184.1 image runs Pylint on Python 3.15, where
+# Pylint's parallel mode crashes: dill 0.4.1 (the latest release) still reads
+# ``code.co_lnotab``, which Python 3.15 removed, while pickling the linter for
+# its workers. Restore ``jobs = 4`` once dill supports Python 3.15.
+jobs = 1
 
 [tool.pylint.design]
 # TypeDecorator contributes a framework inheritance chain, not application layers.
