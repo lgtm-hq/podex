@@ -54,7 +54,9 @@ jobs:
     uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-publish-security-audit-comment.yml@f036fe81da14f3171288374521514051fe78ea67 # v0.119.1
     with:
       egress-policy: block
-      egress-preset: github-tooling
+      # reusable-publish-security-audit-comment accepts only github-minimal (an
+      # unknown name fails the job since lgtm-ci v0.119).
+      egress-preset: github-minimal
     permissions:
       # read: checkout repository for comment generation
       contents: read

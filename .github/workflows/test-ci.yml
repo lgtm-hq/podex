@@ -46,8 +46,10 @@ jobs:
       # results overwrite the other's.
       artifact-prefix: compat
       egress-policy: block
-      egress-preset: quality
-      # Keep the quality preset and permit the artifact service (#561).
+      # reusable-test-python accepts only the pypi preset (an unknown name
+      # fails the job since lgtm-ci v0.119).
+      egress-preset: pypi
+      # Keep the pypi preset and permit the artifact service (#561).
       allowed-endpoints-mode: append
       allowed-endpoints: results-receiver.actions.githubusercontent.com:443
     permissions:
@@ -226,8 +228,10 @@ jobs:
       timeout-minutes: 20
       artifact-prefix: coverage
       egress-policy: block
-      egress-preset: quality
-      # Keep the quality preset and permit the artifact service (#561).
+      # reusable-test-python accepts only the pypi preset (an unknown name
+      # fails the job since lgtm-ci v0.119).
+      egress-preset: pypi
+      # Keep the pypi preset and permit the artifact service (#561).
       allowed-endpoints-mode: append
       allowed-endpoints: results-receiver.actions.githubusercontent.com:443
     permissions:
@@ -246,7 +250,9 @@ jobs:
       publish-test-summary: false
       draft-pr-skip: true
       egress-policy: block
-      egress-preset: github-tooling
+      # reusable-test-shell accepts only shell-test: github-tooling plus the
+      # Ubuntu apt mirrors that the bats and kcov install needs.
+      egress-preset: shell-test
     permissions:
       # lgtm-ci v0.76: the aggregate job lists run artifacts, and GitHub
       # validates that permission statically; without it the run fails at

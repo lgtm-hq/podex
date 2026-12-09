@@ -21,7 +21,9 @@ jobs:
     with:
       job-name: "📝 Validate PR Title"
       egress-policy: block
-      egress-preset: github-tooling
+      # reusable-semantic-pr-title accepts only github-minimal (an unknown
+      # name fails the job since lgtm-ci v0.119).
+      egress-preset: github-minimal
       comment-marker: "<!-- semantic-pr-title -->"
     permissions:
       contents: read

@@ -111,7 +111,9 @@ jobs:
     with:
       exit-code: ${{ needs.quality.outputs.exit-code }}
       egress-policy: block
-      egress-preset: github-tooling
+      # reusable-publish-quality-summary accepts only github-minimal (an
+      # unknown name fails the job since lgtm-ci v0.119).
+      egress-preset: github-minimal
 
   # Main-only: one deduplicated `fix(ci): main workflow failed: quality-ci` issue;
   # repeat failures comment on the open issue instead of filing new ones
