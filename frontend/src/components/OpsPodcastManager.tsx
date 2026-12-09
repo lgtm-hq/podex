@@ -51,7 +51,7 @@ function ManagerBody() {
     reload();
   }, [reload]);
 
-  const submitCreate = (event: React.FormEvent) => {
+  const submitCreate = (event: React.SubmitEvent) => {
     event.preventDefault();
     createOpsPodcast({
       name,
@@ -68,7 +68,7 @@ function ManagerBody() {
       .catch((cause: unknown) => setError(describeError(cause)));
   };
 
-  const submitRename = (event: React.FormEvent) => {
+  const submitRename = (event: React.SubmitEvent) => {
     event.preventDefault();
     if (!editing) return;
     updateOpsPodcast(editing.id, { name: editName })

@@ -72,17 +72,20 @@ def test_failed_callback_reports_no_credentials(
     assert_that(event["request"]).does_not_contain_key("query_string")
 
 
+# Each case builds a fresh exception: the SDK's dedupe drops a second report of
+# the same exception instance, so a shared instance would silently hide the
+# event in whichever parametrised run came second.
 _HANDLING_FAILURES = [
-    pytest.param(OSError("log volume unavailable"), id="logger-oserror"),
+    pytest.param(lambda: OSError("log volume unavailable"), id="logger-oserror"),
     pytest.param(
-        OperationalError("SELECT 1", {}, Exception("database unavailable")),
+        lambda: OperationalError("SELECT 1", {}, Exception("database unavailable")),
         id="database-error",
     ),
-    pytest.param(TypeError("handler bug"), id="handler-bug"),
+    pytest.param(lambda: TypeError("handler bug"), id="handler-bug"),
 ]
 
 
-@pytest.mark.parametrize("failure", _HANDLING_FAILURES)
+@pytest.mark.parametrize("build_failure", _HANDLING_FAILURES)
 @pytest.mark.parametrize(
     "handler",
     [
@@ -95,7 +98,7 @@ def test_failure_while_handling_a_rejection_is_reported(
     sentry_transport: SentryEnvelopeRecorder,
     monkeypatch: pytest.MonkeyPatch,
     handler: Callable[[httpx.Request], httpx.Response],
-    failure: Exception,
+    build_failure: Callable[[], Exception],
 ) -> None:
     """A server error raised while handling any rejection is never hidden.
 
@@ -103,6 +106,8 @@ def test_failure_while_handling_a_rejection_is_reported(
     rejection itself (or its handled 502) is exempt from reporting, so a
     caller cannot hide a real server error by first sending a bad code.
     """
+
+    failure = build_failure()
 
     def failing_warning(*_args: object, **_kwargs: object) -> None:
         """Fail like a broken log handler, database call or handler bug."""

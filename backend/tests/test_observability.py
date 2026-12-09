@@ -1,5 +1,6 @@
 """Tests for Sentry initialization and PII scrubbing."""
 
+import logging
 from collections.abc import Callable
 from unittest.mock import patch
 
@@ -7,7 +8,7 @@ import httpx
 import pytest
 import sentry_sdk
 from assertpy import assert_that
-from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.types import Event
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
@@ -51,7 +52,19 @@ def test_init_sentry_initializes_with_dsn() -> None:
     assert_that(result).is_true()
     mock_init.assert_called_once()
     options = dict(mock_init.call_args.kwargs)
-    scrubber = options.pop("event_scrubber")
+    (integration,) = options.pop("integrations")
+    assert_that(integration).is_instance_of(LoggingIntegration)
+    # How the integration routes log records is checked by behaviour in
+    # ``test_log_records_route_by_level_without_pii`` below.
+    # Nothing the SDK collects on its own identifies a user or carries a
+    # credential: no user info, cookies, request bodies, query strings or
+    # stack-frame variables.
+    collected = options.pop("data_collection")
+    assert_that(collected["user_info"]).is_false()
+    assert_that(collected["http_bodies"]).is_empty()
+    assert_that(collected["stack_frame_variables"]).is_false()
+    assert_that(collected["cookies"]).is_equal_to({"mode": "off"})
+    assert_that(collected["url_query_params"]).is_equal_to({"mode": "off"})
     assert_that(options).is_equal_to(
         {
             "dsn": "https://key@sentry.example/1",
@@ -59,20 +72,54 @@ def test_init_sentry_initializes_with_dsn() -> None:
             "release": f"podex@{__version__}",
             "before_send": before_send,
             "before_breadcrumb": before_breadcrumb,
-            "send_default_pii": False,
-            "include_local_variables": False,
             "max_request_body_size": "never",
         },
     )
-    assert_that(scrubber).is_instance_of(EventScrubber)
-    assert_that(scrubber.recursive).is_true()
-    # The scrubber matches keys case-insensitively and stores them lowercased.
-    assert_that(scrubber.denylist).contains(
-        *(entry.lower() for entry in DEFAULT_DENYLIST),
+
+
+def test_scrub_event_filters_denylisted_keys_at_any_depth() -> None:
+    """Credential-like keys are filtered in every part of an event, any case."""
+    # Variables, not literals: the values are test data, not credentials.
+    value = "fixture-value"
+    filtered = "[Filtered]"
+    event: Event = {
+        "request": {
+            "headers": {"Authorization": value, "User-Agent": "agent/1"},
+            "cookies": {"podex_session": value, "Cookie": value},
+            "data": {"items": [{"client_secret": value, "name": "ok"}]},
+        },
+        "extra": {"nested": {"Token": value, "keep": "value"}},
+        "user": {"id": "u-1", "ip_address": "203.0.113.9", "session": value},
+        "breadcrumbs": {
+            "values": [
+                {
+                    "type": "http",
+                    "data": {"url": "https://example.test/", "http.query": value},
+                },
+            ],
+        },
+        "exception": {
+            "values": [
+                {"stacktrace": {"frames": [{"vars": {"password": value, "n": 1}}]}},
+            ],
+        },
+    }
+
+    scrubbed = scrub_event(event, {})
+
+    assert_that(scrubbed["extra"]).is_equal_to(
+        {"nested": {"Token": filtered, "keep": "value"}},
     )
-    assert_that(scrubber.denylist).contains(
-        "http.query", "http.fragment", "code", "state", "client_secret"
+    assert_that(scrubbed["user"]).is_equal_to({"id": "u-1", "session": filtered})
+    assert_that(scrubbed["request"]).is_equal_to(
+        {"headers": {"User-Agent": "agent/1"}},
     )
+    crumb = scrubbed["breadcrumbs"]["values"][0]
+    assert_that(crumb["data"]).is_equal_to(
+        {"url": "https://example.test/", "http.query": filtered},
+    )
+    frame = scrubbed["exception"]["values"][0]["stacktrace"]["frames"][0]
+    assert_that(frame["vars"]).is_equal_to({"password": filtered, "n": 1})
 
 
 def test_init_sentry_defaults_keep_sdk_disabled() -> None:
@@ -194,6 +241,63 @@ def test_outbound_request_breadcrumbs_keep_provider_keys_out(
     assert_that(http_crumbs).is_length(1)
     assert_that(http_crumbs[0]["data"]["url"]).is_equal_to("https://www.omdbapi.com/")
     assert_that(sentry_transport.serialized()).does_not_contain(provider_key)
+
+
+def test_log_records_route_by_level_without_pii(
+    sentry_transport: SentryEnvelopeRecorder,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """ERROR records are events, INFO and WARNING breadcrumbs, none a Sentry Log.
+
+    Also holds the redaction policy: no client identity or stack-frame
+    variable reaches the wire.
+    """
+    init_sentry(Settings(observability=ObservabilitySettings(sentry_dsn=_TEST_DSN)))
+    configure_logging()
+    caplog.set_level(logging.DEBUG)
+    logger = logging.getLogger("podex.tests.observability.routing")
+    logger.setLevel(logging.DEBUG)
+    # Built at run time: the source context sent with a frame would otherwise
+    # echo the literal.
+    local_secret = "-".join(("frame", "local", "secret", "7731"))
+
+    def fail() -> None:
+        secret_in_frame = local_secret
+        try:
+            raise RuntimeError("routing failure")
+        except RuntimeError:
+            logger.exception("routing failed")
+            assert_that(secret_in_frame).is_equal_to(local_secret)
+
+    logger.debug("debug-record")
+    logger.info("info-record")
+    logger.warning("warning-record")
+    fail()
+
+    events = sentry_transport.events()
+    # Only the ERROR record is an event.
+    assert_that(events).is_length(1)
+    event = events[0]
+    assert_that(event["level"]).is_equal_to("error")
+    assert_that(event["logentry"]["formatted"]).is_equal_to("routing failed")
+    # Records below ERROR are breadcrumbs, down to INFO and no lower.
+    messages = [
+        crumb["message"]
+        for crumb in event["breadcrumbs"]["values"]
+        if crumb.get("category") == logger.name
+    ]
+    assert_that(messages).contains("info-record", "warning-record")
+    assert_that(messages).does_not_contain("debug-record")
+    # No record is sent as a Sentry Log, and nothing identifying leaves.
+    item_types = {
+        item.type for envelope in sentry_transport.envelopes for item in envelope.items
+    }
+    assert_that(item_types).does_not_contain("log")
+    wire = sentry_transport.serialized()
+    assert_that(wire).does_not_contain(local_secret)
+    for frame in event["exception"]["values"][0]["stacktrace"]["frames"]:
+        assert_that(frame).does_not_contain_key("vars")
+    assert_that(event.get("user", {})).does_not_contain_key("ip_address", "email")
 
 
 def _hint(error: BaseException) -> dict[str, object]:

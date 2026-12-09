@@ -16,7 +16,8 @@ def test_python_ci_appends_artifact_results_receiver(job_name: str) -> None:
     workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
     options = workflow["jobs"][job_name]["with"]
 
-    assert_that(options["egress-preset"]).is_equal_to("quality")
+    # lgtm-ci >= v0.119 reusable-test-python accepts only the pypi preset.
+    assert_that(options["egress-preset"]).is_equal_to("pypi")
     assert_that(options.get("allowed-endpoints-mode")).is_equal_to("append")
     assert_that(str(options.get("allowed-endpoints", "")).split()).is_equal_to(
         ["results-receiver.actions.githubusercontent.com:443"]

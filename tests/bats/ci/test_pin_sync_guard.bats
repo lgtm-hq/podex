@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # Tests for .github/scripts/check-lgtm-ci-pin-sync.sh (#42)
 
-SHA_A="808da537a4e346ac1ab3b9e1df10142909b96bc6"
+SHA_A="f036fe81da14f3171288374521514051fe78ea67"
 SHA_B="aaa960d8bfa543e532830c53e5446372c8e80c7e"
 
 setup() {

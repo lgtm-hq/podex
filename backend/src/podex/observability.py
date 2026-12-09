@@ -16,13 +16,13 @@ What the SDK sends, and how credentials are kept out of it:
   Every other header is dropped, so credential headers (``X-Ops-Key``,
   ``Paddle-Signature``, ``Authorization``, ``Cookie``, and any added later)
   never leave the process. Request bodies, cookies and the server
-  environment are not sent; ``send_default_pii`` is off, so no client IP or
-  user identity is attached.
+  environment are not sent; the SDK's ``user_info`` collection is off, so no
+  client IP or user identity is attached.
 - Breadcrumbs: log records (after the application's logging filters) and
   outbound HTTP requests. The access logger is excluded, because its records
   carry the client address. The HTTP breadcrumb's ``http.query`` keeps the
-  raw query, which carries provider API keys, so it is in the scrubber
-  denylist.
+  raw query, which carries provider API keys, so it is in the key denylist
+  (:data:`_SCRUBBED_KEYS`).
 - Free text and data (messages, exception values and source context,
   breadcrumb messages and data, extra, non-SDK contexts, request and user
   data): URL userinfo and the known secret values of the loaded settings are
@@ -48,9 +48,18 @@ import re
 from typing import Any, cast
 
 import sentry_sdk
-from sentry_sdk.integrations.logging import ignore_logger
-from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
-from sentry_sdk.types import Breadcrumb, BreadcrumbHint, Event, Hint
+from sentry_sdk.integrations.logging import (
+    LoggingIntegration,
+    ignore_logger,
+    ignore_logger_for_events,
+)
+from sentry_sdk.types import (
+    Breadcrumb,
+    BreadcrumbHint,
+    DataCollectionUserOptions,
+    Event,
+    Hint,
+)
 from sentry_sdk.utils import Dsn
 
 from podex import __version__
@@ -126,17 +135,81 @@ _STRUCTURAL_CONTEXTS = frozenset(
 )
 
 
-# Keys the SDK's scrubber filters in addition to its defaults, wherever they
-# appear (request bodies and headers, extras, breadcrumb data), recursively.
-_EXTRA_DENYLIST = (
-    # Outbound-request breadcrumbs keep the raw query and fragment.
-    "http.query",
-    "http.fragment",
-    # OAuth parameters.
-    "code",
-    "state",
-    "client_secret",
+# Keys whose values are replaced by ``_FILTERED``, compared case-insensitively
+# and wherever they appear (request headers, cookies and bodies, extras, user
+# data, breadcrumb data and frame variables), recursively. sentry-sdk 3 removed
+# the ``EventScrubber`` of earlier releases, so the list it applied (its
+# default denylist and the client-address entries it added while
+# ``send_default_pii`` was off) lives here, together with the entries this
+# application added to it.
+_SCRUBBED_KEYS = frozenset(
+    key.lower()
+    for key in (
+        # The SDK's former default denylist, taken from Relay.
+        "password",
+        "passwd",
+        "secret",
+        "api_key",
+        "apikey",
+        "auth",
+        "credentials",
+        "mysql_pwd",
+        "privatekey",
+        "private_key",
+        "token",
+        "session",
+        # Django.
+        "csrftoken",
+        "sessionid",
+        # WSGI.
+        "x_csrftoken",
+        "x_forwarded_for",
+        "set_cookie",
+        "cookie",
+        "authorization",
+        "proxy-authorization",
+        "x_api_key",
+        # Other names common in the wild.
+        "aiohttp_session",
+        "connect.sid",
+        "csrf_token",
+        "csrf",
+        "_csrf",
+        "_csrf_token",
+        "PHPSESSID",
+        "_session",
+        "symfony",
+        "user_session",
+        "_xsrf",
+        "XSRF-TOKEN",
+        # Client addresses, kept out while no user data is sent.
+        "x_real_ip",
+        "ip_address",
+        "remote_addr",
+        # Outbound-request breadcrumbs keep the raw query and fragment.
+        "http.query",
+        "http.fragment",
+        # OAuth parameters.
+        "code",
+        "state",
+        "client_secret",
+    )
 )
+_FILTERED = "[Filtered]"
+
+# What the SDK may collect on its own, turned down to match the policy in the
+# module docstring: no user identity or client IP (the former
+# ``send_default_pii=False``), no cookies, request bodies or query strings, and
+# no stack-frame variables (the former ``include_local_variables=False``).
+# Request headers stay on the SDK's denylist default and are then reduced to
+# :data:`REPORTED_REQUEST_HEADERS` by :func:`before_send`.
+_DATA_COLLECTION: DataCollectionUserOptions = {
+    "user_info": False,
+    "cookies": {"mode": "off"},
+    "http_bodies": [],
+    "url_query_params": {"mode": "off"},
+    "stack_frame_variables": False,
+}
 
 
 def _scrub_text(value: str) -> str:
@@ -164,6 +237,60 @@ def _scrub_mapping(data: dict[str, object]) -> dict[str, object]:
         key: _scrub_text(value) if isinstance(value, str) else value
         for key, value in data.items()
     }
+
+
+def _filter_keys(data: object) -> None:
+    """Replace the value of every denylisted key, at any depth, in place.
+
+    Args:
+        data: A mapping or list (anything else is left alone). Values under a
+            key in :data:`_SCRUBBED_KEYS` become ``[Filtered]``; other values
+            are searched in turn.
+    """
+    if isinstance(data, list):
+        for item in data:
+            _filter_keys(item)
+    elif isinstance(data, dict):
+        for key, value in data.items():
+            if isinstance(key, str) and key.lower() in _SCRUBBED_KEYS:
+                data[key] = _FILTERED
+            else:
+                _filter_keys(value)
+
+
+def _filter_event_keys(event: dict[str, Any]) -> None:
+    """Apply the key denylist to the parts of an event that carry app data.
+
+    Mirrors the fields the SDK's former event scrubber covered: request
+    headers, cookies and body, extras, user data, breadcrumb data and the
+    variables of stack frames.
+
+    Args:
+        event: The event, edited in place.
+    """
+    request = event.get("request")
+    if isinstance(request, dict):
+        for field in ("headers", "cookies", "data"):
+            _filter_keys(request.get(field))
+    _filter_keys(event.get("extra"))
+    user = event.get("user")
+    if isinstance(user, dict):
+        user.pop("ip_address", None)
+        _filter_keys(user)
+    breadcrumbs = event.get("breadcrumbs")
+    crumbs = breadcrumbs.get("values") if isinstance(breadcrumbs, dict) else None
+    for crumb in crumbs if isinstance(crumbs, list) else ():
+        if isinstance(crumb, dict):
+            _filter_keys(crumb.get("data"))
+    for field in ("exception", "threads"):
+        container = event.get(field)
+        values = container.get("values") if isinstance(container, dict) else None
+        for value in values if isinstance(values, list) else ():
+            stacktrace = value.get("stacktrace") if isinstance(value, dict) else None
+            frames = stacktrace.get("frames") if isinstance(stacktrace, dict) else None
+            for frame in frames if isinstance(frames, list) else ():
+                if isinstance(frame, dict):
+                    _filter_keys(frame.get("vars"))
 
 
 def _allowlisted_headers(headers: dict[Any, Any]) -> dict[Any, Any]:
@@ -322,6 +449,7 @@ def scrub_event(event: Event, hint: Hint) -> Event:
         The scrubbed event.
     """
     del hint
+    _filter_event_keys(cast(dict[str, Any], event))
     _redact_event(cast(dict[str, Any], event))
     message = event.get("message")
     if isinstance(message, str):
@@ -483,6 +611,25 @@ def before_breadcrumb(crumb: Breadcrumb, hint: BreadcrumbHint) -> Breadcrumb:
     }
 
 
+def _logging_integration() -> LoggingIntegration:
+    """Return the logging integration with the behaviour error tracking relies on.
+
+    sentry-sdk 3 changed the defaults: log records no longer become events
+    unless ``event_level`` is set, and ``level`` now means Sentry Logs, which
+    this application does not send (error tracking only, and log text can hold
+    user data).
+
+    Returns:
+        LoggingIntegration: ERROR records become events, INFO and above become
+        breadcrumbs, and no record is sent as a Sentry Log.
+    """
+    return LoggingIntegration(
+        level=None,
+        event_level=logging.ERROR,
+        breadcrumb_level=logging.INFO,
+    )
+
+
 def init_sentry(settings: Settings) -> bool:
     """Initialize the Sentry SDK when a DSN is configured.
 
@@ -527,14 +674,12 @@ def init_sentry(settings: Settings) -> bool:
         release=f"podex@{__version__}",
         before_send=before_send,
         before_breadcrumb=before_breadcrumb,
-        send_default_pii=False,
-        include_local_variables=False,
+        data_collection=_DATA_COLLECTION,
         max_request_body_size="never",
-        event_scrubber=EventScrubber(
-            denylist=[*DEFAULT_DENYLIST, *_EXTRA_DENYLIST],
-            recursive=True,
-        ),
+        integrations=[_logging_integration()],
     )
-    # Access records carry the client address; keep them out of breadcrumbs.
+    # Access records carry the client address; keep them out of breadcrumbs,
+    # events and Sentry Logs.
+    ignore_logger_for_events(_ACCESS_LOGGER)
     ignore_logger(_ACCESS_LOGGER)
     return True

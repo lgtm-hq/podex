@@ -28,11 +28,11 @@ jobs:
   # Org ruleset (checks-podex): security-audit / 🔐 Security Audit
   security-audit:
     # yamllint disable-line rule:line-length
-    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-security-audit.yml@808da537a4e346ac1ab3b9e1df10142909b96bc6 # v0.98.3
+    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-security-audit.yml@f036fe81da14f3171288374521514051fe78ea67 # v0.119.1
     with:
       job-name: "🔐 Security Audit"
       # yamllint disable-line rule:line-length
-      lintro-image: ghcr.io/lgtm-hq/py-lintro:0.183.3@sha256:a841c59f0804b0c11401321515ab21da0f6970314b8c5611fe97b08cc1a9e1ed
+      lintro-image: ghcr.io/lgtm-hq/py-lintro:0.184.0@sha256:e9f45d4bdd9826f52d80a74558fca1ccf8cc8afbce39db6e6f9a14a8ef6d2535
       upload-comment-artifact: ${{ github.event_name == 'pull_request' }}
       egress-policy: block
       egress-preset: quality
@@ -51,10 +51,12 @@ jobs:
         || github.event.action == 'ready_for_review'
       )
     # yamllint disable-line rule:line-length
-    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-publish-security-audit-comment.yml@808da537a4e346ac1ab3b9e1df10142909b96bc6 # v0.98.3
+    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-publish-security-audit-comment.yml@f036fe81da14f3171288374521514051fe78ea67 # v0.119.1
     with:
       egress-policy: block
-      egress-preset: github-tooling
+      # reusable-publish-security-audit-comment accepts only github-minimal (an
+      # unknown name fails the job since lgtm-ci v0.119).
+      egress-preset: github-minimal
     permissions:
       # read: checkout repository for comment generation
       contents: read
@@ -68,7 +70,7 @@ jobs:
     needs: [security-audit]
     if: failure() && github.ref == 'refs/heads/main'
     # yamllint disable-line rule:line-length
-    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-main-failure-notifier.yml@808da537a4e346ac1ab3b9e1df10142909b96bc6 # v0.98.3
+    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-main-failure-notifier.yml@f036fe81da14f3171288374521514051fe78ea67 # v0.119.1
     permissions:
       actions: read
       contents: read

@@ -15,12 +15,15 @@ concurrency:
 jobs:
   dependency-review:
     # yamllint disable-line rule:line-length
-    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-dependency-review.yml@808da537a4e346ac1ab3b9e1df10142909b96bc6 # v0.98.3
+    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-dependency-review.yml@f036fe81da14f3171288374521514051fe78ea67 # v0.119.1
     with:
       job-name: '🔍 Dependency Review'
       fail-on-severity: high
       egress-policy: block
-      egress-preset: scorecard
+      # The reusable accepts only github-tooling as a preset name (an
+      # unknown name fails the job since lgtm-ci v0.119), so the scorecard
+      # hosts this job needs come from the list below instead.
+      egress-preset: github-tooling
       # replace (not append): the reusable's first harden-runner step applies
       # allowed-endpoints verbatim before presets resolve, so a partial append
       # list blocks github.com at checkout. Full scorecard preset expansion
