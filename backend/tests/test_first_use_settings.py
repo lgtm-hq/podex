@@ -125,8 +125,10 @@ def _forbid_network(monkeypatch: pytest.MonkeyPatch) -> None:
         # An unknown option reaches the connection class as a keyword, whose
         # name the interpreter quotes.
         ("redis://cache.invalid:6379/0?{secret}=1", "TypeError"),
-        # A port given as an option is converted on first use, quoting it.
-        ("redis://cache.invalid/0?port={secret}", "ValueError"),
+        # A port given as an option is rejected on first use: redis 8.2 raises
+        # TypeError for a non-integer port, where earlier releases let int()
+        # raise a ValueError that quoted it.
+        ("redis://cache.invalid/0?port={secret}", "TypeError"),
         # The encoding is looked up when the first command is packed.
         ("redis://cache.invalid:6379/0?encoding={secret}", "LookupError"),
         ("unix:///var/run/redis.sock?encoding={secret}", "LookupError"),

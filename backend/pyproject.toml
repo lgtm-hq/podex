@@ -42,7 +42,7 @@ dependencies = [
   "boto3>=1.43.14",
   "email-validator>=2.0.0",
   "prometheus-client>=0.21",
-  "sentry-sdk[fastapi]>=2.0",
+  "sentry-sdk>=3.0",
 ]
 
 [project.urls]
@@ -55,10 +55,10 @@ dev = [
   "assertpy>=1.1",
   "fakeredis[lua]>=2.26",
   "httpx>=0.28",
-  "lintro==0.183.3",
+  "lintro==0.184.0",
   "mypy>=1.14",
   # Match CI and local framework inference to the same Pylint/Astroid release.
-  "pylint==4.1.4",
+  "pylint==4.1.5",
   "pytest>=8.0",
   "pytest-cov>=6.0",
   "types-assertpy>=1.1.0.20260518",

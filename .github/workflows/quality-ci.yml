@@ -37,7 +37,7 @@ jobs:
       # reach anyway.
       lintro-tool-options: "semgrep:config=.semgrep/prompt-boundary.yaml"
       # yamllint disable-line rule:line-length
-      lintro-image: ghcr.io/lgtm-hq/py-lintro:0.183.3@sha256:a841c59f0804b0c11401321515ab21da0f6970314b8c5611fe97b08cc1a9e1ed
+      lintro-image: ghcr.io/lgtm-hq/py-lintro:0.184.0@sha256:e9f45d4bdd9826f52d80a74558fca1ccf8cc8afbce39db6e6f9a14a8ef6d2535
       egress-policy: block
       egress-preset: quality
 
@@ -62,7 +62,7 @@ jobs:
       upload-report: false
       upload-json-report: false
       # yamllint disable-line rule:line-length
-      lintro-image: ghcr.io/lgtm-hq/py-lintro:0.183.3@sha256:a841c59f0804b0c11401321515ab21da0f6970314b8c5611fe97b08cc1a9e1ed
+      lintro-image: ghcr.io/lgtm-hq/py-lintro:0.184.0@sha256:e9f45d4bdd9826f52d80a74558fca1ccf8cc8afbce39db6e6f9a14a8ef6d2535
       egress-policy: block
       egress-preset: quality
 

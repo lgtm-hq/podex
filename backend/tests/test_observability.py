@@ -1,5 +1,6 @@
 """Tests for Sentry initialization and PII scrubbing."""
 
+import logging
 from collections.abc import Callable
 from unittest.mock import patch
 
@@ -7,7 +8,7 @@ import httpx
 import pytest
 import sentry_sdk
 from assertpy import assert_that
-from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
+from sentry_sdk.integrations.logging import LoggingIntegration
 from sentry_sdk.types import Event
 from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
@@ -51,7 +52,24 @@ def test_init_sentry_initializes_with_dsn() -> None:
     assert_that(result).is_true()
     mock_init.assert_called_once()
     options = dict(mock_init.call_args.kwargs)
-    scrubber = options.pop("event_scrubber")
+    (integration,) = options.pop("integrations")
+    assert_that(integration).is_instance_of(LoggingIntegration)
+    # ERROR records become events and INFO and above breadcrumbs; none is sent
+    # as a Sentry Log.
+    # pylint: disable=protected-access
+    assert_that(integration._logs_handler).is_none()
+    assert_that(integration._event_handler.level).is_equal_to(logging.ERROR)
+    assert_that(integration._breadcrumb_handler.level).is_equal_to(logging.INFO)
+    # pylint: enable=protected-access
+    # Nothing the SDK collects on its own identifies a user or carries a
+    # credential: no user info, cookies, request bodies, query strings or
+    # stack-frame variables.
+    collected = options.pop("data_collection")
+    assert_that(collected["user_info"]).is_false()
+    assert_that(collected["http_bodies"]).is_empty()
+    assert_that(collected["stack_frame_variables"]).is_false()
+    assert_that(collected["cookies"]).is_equal_to({"mode": "off"})
+    assert_that(collected["url_query_params"]).is_equal_to({"mode": "off"})
     assert_that(options).is_equal_to(
         {
             "dsn": "https://key@sentry.example/1",
@@ -59,20 +77,54 @@ def test_init_sentry_initializes_with_dsn() -> None:
             "release": f"podex@{__version__}",
             "before_send": before_send,
             "before_breadcrumb": before_breadcrumb,
-            "send_default_pii": False,
-            "include_local_variables": False,
             "max_request_body_size": "never",
         },
     )
-    assert_that(scrubber).is_instance_of(EventScrubber)
-    assert_that(scrubber.recursive).is_true()
-    # The scrubber matches keys case-insensitively and stores them lowercased.
-    assert_that(scrubber.denylist).contains(
-        *(entry.lower() for entry in DEFAULT_DENYLIST),
+
+
+def test_scrub_event_filters_denylisted_keys_at_any_depth() -> None:
+    """Credential-like keys are filtered in every part of an event, any case."""
+    # Variables, not literals: the values are test data, not credentials.
+    value = "fixture-value"
+    filtered = "[Filtered]"
+    event: Event = {
+        "request": {
+            "headers": {"Authorization": value, "User-Agent": "agent/1"},
+            "cookies": {"podex_session": value, "Cookie": value},
+            "data": {"items": [{"client_secret": value, "name": "ok"}]},
+        },
+        "extra": {"nested": {"Token": value, "keep": "value"}},
+        "user": {"id": "u-1", "ip_address": "203.0.113.9", "session": value},
+        "breadcrumbs": {
+            "values": [
+                {
+                    "type": "http",
+                    "data": {"url": "https://example.test/", "http.query": value},
+                },
+            ],
+        },
+        "exception": {
+            "values": [
+                {"stacktrace": {"frames": [{"vars": {"password": value, "n": 1}}]}},
+            ],
+        },
+    }
+
+    scrubbed = scrub_event(event, {})
+
+    assert_that(scrubbed["extra"]).is_equal_to(
+        {"nested": {"Token": filtered, "keep": "value"}},
     )
-    assert_that(scrubber.denylist).contains(
-        "http.query", "http.fragment", "code", "state", "client_secret"
+    assert_that(scrubbed["user"]).is_equal_to({"id": "u-1", "session": filtered})
+    assert_that(scrubbed["request"]).is_equal_to(
+        {"headers": {"User-Agent": "agent/1"}},
     )
+    crumb = scrubbed["breadcrumbs"]["values"][0]
+    assert_that(crumb["data"]).is_equal_to(
+        {"url": "https://example.test/", "http.query": filtered},
+    )
+    frame = scrubbed["exception"]["values"][0]["stacktrace"]["frames"][0]
+    assert_that(frame["vars"]).is_equal_to({"password": filtered, "n": 1})
 
 
 def test_init_sentry_defaults_keep_sdk_disabled() -> None:
