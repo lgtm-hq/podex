@@ -86,7 +86,7 @@ create this extension"). The image CI uses, started as below, provides both;
 ```bash
 docker run -d --rm --name podex-pg -p 5432:5432 -e POSTGRES_USER=podex \
   -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=podex \
-  pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+  pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
 (cd backend && PODEX_DATABASE__URL=postgresql+psycopg://podex@localhost:5432/podex \
   uv run pytest tests -m postgres --require-postgres)
 docker rm -f podex-pg

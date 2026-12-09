@@ -81,7 +81,7 @@ jobs:
         # column on Postgres, which requires the pgvector extension that the
         # stock postgres image does not ship.
         # yamllint disable-line rule:line-length
-        image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+        image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
         env:
           POSTGRES_USER: podex
           # Trust auth: throwaway CI service on localhost only; avoids a
@@ -101,7 +101,7 @@ jobs:
         # dependency resolution from PyPI.
         # Pinned to SHA for supply chain security
         # yamllint disable-line rule:line-length
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -117,12 +117,12 @@ jobs:
           persist-credentials: false
       - name: Install uv
         # Pinned to SHA for supply chain security
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Exact uv release (not `latest`): the action SHA does not pin the
           # uv binary it downloads. Renovate's github-actions manager tracks
           # this input against astral-sh/uv releases.
-          version: "0.13.9"
+          version: "0.13.13"
           enable-cache: false
       - name: Replay migrations on Postgres
         env:
@@ -154,7 +154,7 @@ jobs:
         # Same digest as test-postgres-migrations; migration 0010 needs
         # pgvector.
         # yamllint disable-line rule:line-length
-        image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+        image: pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30
         env:
           # Superuser by default: the fixture creates a database per test and
           # installs pgvector, which needs a superuser on this image.
@@ -175,7 +175,7 @@ jobs:
         # reach the database on localhost only.
         # Pinned to SHA for supply chain security
         # yamllint disable-line rule:line-length
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -191,10 +191,10 @@ jobs:
           persist-credentials: false
       - name: Install uv
         # Pinned to SHA for supply chain security
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Exact uv release, kept equal to test-postgres-migrations.
-          version: "0.13.9"
+          version: "0.13.13"
           enable-cache: false
       - name: Run PostgreSQL application tests
         env:
