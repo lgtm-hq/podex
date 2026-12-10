@@ -55,10 +55,10 @@ dev = [
   "assertpy>=1.1",
   "fakeredis[lua]>=2.26",
   "httpx>=0.28",
-  "lintro==0.184.1",
+  "lintro==0.184.2",
   "mypy>=1.14",
   # Match CI and local framework inference to the same Pylint/Astroid release.
-  "pylint==4.1.5",
+  "pylint==4.2.0",
   "pytest>=8.0",
   "pytest-cov>=6.0",
   "types-assertpy>=1.1.0.20260518",
@@ -148,7 +148,7 @@ ignore_missing_imports = true
 
 # assertpy 2.x ships inline type stubs: ``assert_that`` is a set of overloads
 # bounded by large structural protocols. Following them makes a cold mypy run
-# exceed lintro's 60 s limit in CI (lintro 0.184.1 image). Treat assertpy as
+# exceed lintro's 60 s limit in CI (lintro 0.184.2 image). Treat assertpy as
 # untyped (``Any``), as it was before 2.x. py-lintro applies the same override.
 [[tool.mypy.overrides]]
 module = ["assertpy"]
@@ -190,7 +190,7 @@ module-rgx = "(?:[a-z_][a-z0-9_]*|[0-9]{4}_[a-z0-9_]+)$"
 [tool.pylint.main]
 # The CI image runs standalone Pylint without application dependencies.
 init-hook = "import runpy; runpy.run_path('scripts/ci/quality/pylint_environment.py', run_name='__main__')"
-# Run serially. The lintro 0.184.1 image runs Pylint on Python 3.15, where
+# Run serially. The lintro 0.184.2 image runs Pylint on Python 3.15, where
 # Pylint's parallel mode crashes: dill 0.4.1 (the latest release) still reads
 # ``code.co_lnotab``, which Python 3.15 removed, while pickling the linter for
 # its workers. Restore ``jobs = 4`` once dill supports Python 3.15.
