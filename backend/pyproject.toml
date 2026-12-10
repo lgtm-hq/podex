@@ -58,7 +58,7 @@ dev = [
   "lintro==0.184.1",
   "mypy>=1.14",
   # Match CI and local framework inference to the same Pylint/Astroid release.
-  "pylint==4.1.5",
+  "pylint==4.2.0",
   "pytest>=8.0",
   "pytest-cov>=6.0",
   "types-assertpy>=1.1.0.20260518",
