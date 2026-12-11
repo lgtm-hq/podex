@@ -52,8 +52,8 @@ Use the Actions page for **Maintenance - GHCR Registry Cleanup** after merge:
    with the notifier skipped.
 4. Close the issue by hand after that green run.
 
-The pinned cleanup script at `800c22f2e8d8f992a0084c64db651975242425b9`
-(v0.119.2), `scripts/ci/actions/ghcr-cleanup.sh`, rejects `MIN_AGE_DAYS=-1`
+The pinned cleanup script at `3323bedd7965d9e7bf5f3867d6a5ceca45534129`
+(v0.120.0), `scripts/ci/actions/ghcr-cleanup.sh`, rejects `MIN_AGE_DAYS=-1`
 before sourcing helpers or making any API call. The reusable forwards
 `min-age-days` and `dry-run` directly to `MIN_AGE_DAYS` and `DRY_RUN`. With
 `DRY_RUN=true`, both deletion loops skip deletion and the deletion helper
@@ -217,7 +217,7 @@ shape, not compatibility with a deployed backend or a browser's public API
 origin. The podex-ops frontend template currently probes `/`; it is unchanged
 here.
 
-## CI contract at lgtm-ci v0.119.2
+## CI contract at lgtm-ci v0.120.0
 
 On PRs, merge groups, main pushes and non-tag manual runs, the pinned reusable's
 `health-check-cmd` executes on the runner with `IMAGE` exported. It invokes our
@@ -294,7 +294,7 @@ The observed figures are the slowest successful runs among 40 `CI - Tests` runs
 before the change. The PostgreSQL maxima include an `Install uv` step that
 stalled for about 450 seconds and then succeeded; without that stall the replay
 took at most 93 seconds and the application tests at most 234 seconds. The
-pinned `reusable-test-python.yml` (v0.119.2) applies its `timeout-minutes` input
+pinned `reusable-test-python.yml` (v0.120.0) applies its `timeout-minutes` input
 (default 60) to each per-version test job; its prepare and aggregate jobs keep
 their own 10-minute caps.
 
