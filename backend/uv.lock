@@ -3,8 +3,8 @@ revision = 5
 requires-python = ">=3.11.5"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
-    "python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.15' and platform_python_implementation == 'PyPy'",
+    "python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation != 'PyPy'",
     "python_full_version >= '3.12' and python_full_version < '3.15' and platform_python_implementation == 'PyPy'",
     "python_full_version < '3.12'",
 ]
@@ -1259,7 +1259,7 @@ wheels = [
 
 [[package]]
 name = "lintro"
-version = "0.184.2"
+version = "0.189.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -1275,9 +1275,9 @@ dependencies = [
     { name = "tabulate" },
     { name = "watchdog" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1f/76/3336ea36aa1471e477d810878da1b5d1ac17026e054696ed1ffc7c97f9a2/lintro-0.184.2.tar.gz", hash = "sha256:37a1e4783754e613e0f11e1734413c0a9354118904ed4a2b2de239e837ea9e92", size = 3483772, upload-time = "2026-12-09T18:04:15.826Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/78/56/672ad4431da67bdbf61cbd5c971f8197472bb0be7c4727f7e91d3f2198b0/lintro-0.189.0.tar.gz", hash = "sha256:5d544224c904b533ec95f2e2277d14c8c92bbc776fbe9d0197272844e341d662", size = 3522384, upload-time = "2026-12-12T11:47:52.908Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f9/1f/d746060d504704577dde64ac07ec3e807857a41b5103232e1923d0b7d2df/lintro-0.184.2-py3-none-any.whl", hash = "sha256:ee5b2c73d2a9f8142a8885df344559356305542e950a72a64e51b30a24ccc8dc", size = 2462512, upload-time = "2026-12-09T18:04:11.961Z" },
+    { url = "https://files.pythonhosted.org/packages/74/5c/15aabf61212080c6b172653e4db4d3b5c5d8382bf2319042e163841c7a6b/lintro-0.189.0-py3-none-any.whl", hash = "sha256:cee59e168d3de47f139ec1492b5321693f8cf7f49bca79e1561eb73f585e4554", size = 2493018, upload-time = "2026-12-12T11:47:49.687Z" },
 ]
 
 [[package]]
@@ -1708,7 +1708,7 @@ dev = [
     { name = "assertpy", specifier = ">=1.1" },
     { name = "fakeredis", extras = ["lua"], specifier = ">=2.26" },
     { name = "httpx", specifier = ">=0.28" },
-    { name = "lintro", specifier = "==0.184.2" },
+    { name = "lintro", specifier = "==0.189.0" },
     { name = "mypy", specifier = ">=1.14" },
     { name = "pylint", specifier = "==4.2.0" },
     { name = "pytest", specifier = ">=8.0" },
