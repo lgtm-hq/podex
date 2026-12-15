@@ -54,14 +54,16 @@ ENV HOST=0.0.0.0 \
     PORT=4321 \
     NODE_ENV=production
 
-# slim-trixie snapshot ships libpcre2-8-0 10.46-1~deb13u2 and
-# libssl3t64 3.5.7-1~deb13u2. CVE-2026-103111 / CVE-2026-84782 are
-# fixed in trixie-security. Upgrade without exact version pins so the
-# next security revision still builds, then assert the known-fixed
+# Require trixie-security fixes for PCRE2 (CVE-2026-103111), OpenSSL
+# (CVE-2026-84782), glibc (CVE-2026-136270) and zstd (CVE-2026-124851).
+# Allow newer security revisions while enforcing these minimum version
 # floors. The runtime CMD is `node ./dist/server/entry.mjs` and never
 # calls npm/npx/corepack, so drop those bundles and their HIGH CVEs.
 COPY scripts/upgrade-min-debs.sh /tmp/upgrade-min-debs.sh
 RUN /tmp/upgrade-min-debs.sh \
+        libc-bin=2.41-12+deb13u6 \
+        libc6=2.41-12+deb13u6 \
+        libzstd1=1.5.7+dfsg-1+deb13u1 \
         libpcre2-8-0=10.46-1~deb13u3 \
         libssl3t64=3.5.7-1~deb13u3 \
     && rm -f /tmp/upgrade-min-debs.sh \

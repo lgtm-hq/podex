@@ -6,54 +6,63 @@
 # will fail if an entry stops matching a fixed package. Never list a CVE that
 # has a fixed version available; fix the image instead.
 #
-# Every entry carries `exp:2026-11-02` (30-day time box): after that date the
-# entry stops applying and must be re-verified and renewed or removed.
-# Re-verification is manual; there is no CI expiry gate for `.trivyignore`
-# (unlike `.osv-scanner.toml`).
-#
-# Last re-verified 2026-10-03: both images (backend/Dockerfile on
-# python:3.14-slim-trixie, frontend/Dockerfile on node:24.21.0-trixie-slim,
-# current pinned digests, plus the min-version libpcre2-8-0 / libssl3t64
-# upgrades from trixie-security) built locally and scanned with trivy
-# (CRITICAL,HIGH, no ignore file). Every CVE below was reported with an
-# empty FixedVersion (Debian status affected / no-dsa / will_not_fix).
-# 2026-10-13: backend base moved to python:3.15-slim-trixie (#583); its
-# pinned digest scanned from the registry (linux/amd64, CRITICAL,HIGH, no
-# ignore file) reports exactly the Debian CVEs below, all still unfixed.
-# Its only Python findings sit in pip's vendored libs, which the runtime
-# stage uninstalls.
-# Upstream tracking for each entry:
-# https://security-tracker.debian.org/tracker/<CVE-ID>.
-#
-# Runtime context for the exploitability notes: the containers run only the
-# podex Python app (backend) or `node` serving the Astro SSR build (frontend).
-# Neither invokes perl, mount/nsenter/util-linux tools, systemd, or the
-# ncurses infocmp CLI, and neither runs as a privileged/login environment.
+# Re-verified 2026-12-15 against Debian's trixie tracker and Trivy scans of
+# the pinned linux/amd64 Python 3.15 and Node 26.15.0 runtime bases. Review
+# SQLite first because the API supports SQLite databases. Next review the
+# system libraries and then unused utilities. All entries expire within
+# 30 days. Remove each ID as soon as the corresponding Debian fix ships.
 
-# perl-base — Archive-Tar / related bugs (Debian: fix_deferred). perl-base
-# is an essential dpkg dependency in trixie and cannot be removed from slim
-# images; the app never runs perl, so this is not reachable.
-CVE-2026-9538 exp:2026-11-02
+# CVE-2026-119374 — https://security-tracker.debian.org/tracker/CVE-2026-119374
+# libsqlite3-0 (Debian 13) — no patched release as of 2026-12-15.
+# The API does not import untrusted SQLite files or use FTS5 indexes.
+CVE-2026-119374 exp:2026-12-22
 
-# ncurses — stack overflow in the infocmp CLI (analyze_string in
-# progs/infocmp.c; Debian: no-dsa). Containers never run infocmp.
-CVE-2025-69720 exp:2026-11-02
+# CVE-2026-119373 — https://security-tracker.debian.org/tracker/CVE-2026-119373
+# libsqlite3-0 (Debian 13) — no patched release as of 2026-12-15.
+# Neither service runs FTS5 queries or creates FTS5 tables.
+CVE-2026-119373 exp:2026-12-23
 
-# libacl1 — symlink traversal via libacl functions (Debian: no-dsa).
-# Exploitation needs a privileged process manipulating ACLs on
-# attacker-controlled paths; the app does not use ACL APIs.
-CVE-2026-54369 exp:2026-11-02
+# CVE-2026-119379 — https://security-tracker.debian.org/tracker/CVE-2026-119379
+# libsqlite3-0 (Debian 13) — no patched release as of 2026-12-15.
+# Neither service applies external SQLite session changesets.
+CVE-2026-119379 exp:2026-12-24
 
-# libudev1 / libsystemd0 — systemd-homed local privilege escalation (Debian:
-# no-dsa). No systemd/homed runs in the containers; unreachable.
-CVE-2026-16742 exp:2026-11-02
+# CVE-2026-54369 — https://security-tracker.debian.org/tracker/CVE-2026-54369
+# acl (Debian 13) — no patched release as of 2026-12-15.
+# The non-root services do not modify ACLs on user-controlled paths.
+CVE-2026-54369 exp:2026-12-29
 
-# util-linux family (util-linux, util-linux-extra, mount, bsdutils, libblkid1,
-# libmount1, libsmartcols1, libuuid1) — mount / nsenter / X-mount issues
-# (Debian: affected). Require running mount or nsenter with privileges; the
-# containers never do. Unreachable. CVE-2026-53613 is fixed in
-# util-linux 2.41.5-0+deb13u1 and is no longer suppressed.
-CVE-2026-76642 exp:2026-11-02
-CVE-2026-78408 exp:2026-11-02
-CVE-2026-78409 exp:2026-11-02
-CVE-2026-78410 exp:2026-11-02
+# CVE-2026-16742 — https://security-tracker.debian.org/tracker/CVE-2026-16742
+# systemd (Debian 13) — no patched release as of 2026-12-15.
+# Neither container runs systemd-homed or accepts home records.
+CVE-2026-16742 exp:2026-12-30
+
+# CVE-2026-76642 — https://security-tracker.debian.org/tracker/CVE-2026-76642
+# util-linux (Debian 13) — no patched release as of 2026-12-15.
+# Neither service runs privileged mount helpers or post-hooks.
+CVE-2026-76642 exp:2027-01-04
+
+# CVE-2026-78408 — https://security-tracker.debian.org/tracker/CVE-2026-78408
+# util-linux (Debian 13) — no patched release as of 2026-12-15.
+# Neither service runs nsenter or migrates processes between cgroups.
+CVE-2026-78408 exp:2027-01-05
+
+# CVE-2026-78409 — https://security-tracker.debian.org/tracker/CVE-2026-78409
+# util-linux (Debian 13) — no patched release as of 2026-12-15.
+# The services do not mount subdirectories or invoke mount.
+CVE-2026-78409 exp:2027-01-06
+
+# CVE-2026-78410 — https://security-tracker.debian.org/tracker/CVE-2026-78410
+# util-linux (Debian 13) — no patched release as of 2026-12-15.
+# The services do not perform bind mounts or change mount ownership.
+CVE-2026-78410 exp:2027-01-07
+
+# CVE-2026-9538 — https://security-tracker.debian.org/tracker/CVE-2026-9538
+# perl-base (Debian 13) — no patched release as of 2026-12-15.
+# Neither service uses Perl Archive::Tar to process archives.
+CVE-2026-9538 exp:2027-01-11
+
+# CVE-2025-69720 — https://security-tracker.debian.org/tracker/CVE-2025-69720
+# ncurses (Debian 13) — no patched release as of 2026-12-15.
+# Neither service runs infocmp or processes user-supplied terminfo.
+CVE-2025-69720 exp:2027-01-14
