@@ -33,7 +33,7 @@ jobs:
       test-command: "bun run check && bun run test:coverage"
       coverage: true
       job-name: "🎨 Frontend Checks"
-      node-version: "22"
+      node-version: "26"
       draft-pr-skip: true
       # The reusable's default allowlist already covers the node/bun install
       # registries (registry.npmjs.org, bun.sh); no caller override needed.
