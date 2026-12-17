@@ -59,7 +59,7 @@ CVE-2026-78410 exp:2027-01-07
 
 # CVE-2026-9538 — https://security-tracker.debian.org/tracker/CVE-2026-9538
 # perl-base (Debian 13) — no patched release as of 2026-12-15.
-# Neither service uses Perl Archive::Tar to process archives.
+# Neither service uses the Perl Archive-Tar module to process archives.
 CVE-2026-9538 exp:2027-01-11
 
 # CVE-2025-69720 — https://security-tracker.debian.org/tracker/CVE-2025-69720
