@@ -1655,7 +1655,7 @@ wheels = [
 
 [[package]]
 name = "podex"
-version = "0.41.51"
+version = "0.41.52"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
