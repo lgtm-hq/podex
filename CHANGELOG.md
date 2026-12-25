@@ -22,6 +22,63 @@ The format is based on [Keep a Changelog][kac], and this project adheres to
 
 ### Security
 
+## [0.41.52] - 2026-12-25
+
+### Changed
+
+- **adr**: mark ADRs 0005 and 0006 accepted (#939) (883ac1f)
+- **deps**: update dependency minimatch to 11.0.19 (patch) (#991) (1ccfaef)
+- **deps**: update oven/bun docker tag to 1.5.0 (minor) (#981) (66410f4)
+- **deps**: update lgtm-hq/lgtm-ci action to v0.129.0 (minor) (#979) (452757e)
+- **deps**: update lintro to 0.193.0 (minor) (#995) (c508b31)
+- **deps**: update python:3.15-slim-trixie docker digest to 0f67aa5 (#992) (358b286)
+- **deps**: update dependency glob to 15.0.9 (patch) (#990) (90c368e)
+- **deps**: update lintro to 0.192.0 (minor) (#989) (8522976)
+- **deps**: update dependency minimatch to 11.0.18 (patch) (#987) (f2981c7)
+- **deps**: update lintro to 0.191.0 (minor) (#988) (e547cc5)
+- **deps**: update dependency glob to 15.0.8 (patch) (#986) (9356c6d)
+- **deps-dev**: update dependency pylint to 4.2.1 (patch) (#985) (a9032f2)
+- **deps**: update python:3.15-slim-trixie docker digest to 614f360 (#984) (4d3b423)
+- **deps**: update step-security/harden-runner action to v2.24.1 (patch) (#980)
+  (3db0eb6)
+- **deps**: update node.js to a74d637 (#982) (69f0601)
+- **deps**: update python:3.15-slim-trixie docker digest to 5983850 (#983) (82f446b)
+- **deps**: catch up on all Renovate updates (#977) (4f15bb3)
+- **deps**: update node.js to 26.15.1 (patch) (#975) (4a8f545)
+- **deps**: catch up on all Renovate updates (#974) (e8de5d7)
+- use the shared TypeScript hold and run site jobs on Node 26 (#973) (08464d5)
+- **deps**: lock file maintenance (#972) (9a39b55)
+- **deps**: update lgtm-hq/lgtm-ci action to v0.125.0 (minor) (#754) (433087a)
+- **deps**: update lintro to 0.190.0 (minor) (#960) (c500cc1)
+- **deps**: update dependency astral-sh/uv to 0.13.17 (patch) (#968) (8016084)
+- **deps**: update ghcr.io/astral-sh/uv docker tag to 0.13.17 (patch) (#971) (804483a)
+- **deps**: update ghcr.io/astral-sh/uv docker tag to 0.13.16 (patch) (#970) (22c683b)
+- **deps**: catch up on all Renovate updates (#969) (8dc8744)
+- **deps**: update ghcr.io/astral-sh/uv docker tag to 0.13.15 (patch) (#967) (b321c66)
+- **deps**: update python:3.15-slim-trixie docker digest to b70a7fb (#966) (4f81d34)
+- **deps**: catch up on all Renovate updates (#965) (33d37d9)
+- **deps**: update dependency astral-sh/uv to 0.13.14 (patch) (#947) (f3a4cd5)
+- **deps**: update ghcr.io/astral-sh/uv docker tag to 0.13.14 (patch) (#964) (69db7c8)
+- **deps**: catch up on all Renovate updates (#963) (2e540ee)
+- **deps**: catch up on all Renovate updates (#959) (42f0056)
+- **deps**: update python:3.15-slim-trixie docker digest to 41ffdbb (#958) (ebee53d)
+- **deps**: catch up on all Renovate updates (#957) (70aa837)
+- **deps**: lock file maintenance (#954) (6c21a7a)
+- **deps**: update dependency source-map-js to 1.2.4 (patch) (#953) (7acf409)
+- **deps**: update dependency source-map-js to 1.2.3 (patch) (#952) (83f1ba6)
+- **deps**: update lintro to 0.183.0 (minor) (#951) (0bb1e86)
+- **deps**: update oven/bun docker tag to 1.4.5 (patch) (#950) (83a81eb)
+- **deps**: update dependency minimatch to 11.0.9 (patch) (#949) (0ce52f8)
+- **deps**: update ghcr.io/lgtm-hq/py-lintro docker tag to 0.181.8 (patch) (#948)
+  (ab6b1d8)
+- **tests**: fail a hung backend test quickly and show where it is stuck (#934)
+  (f636926)
+- **deps**: update lintro to 0.181.7 (patch) (#943) (f7fb2da)
+
+### Fixed
+
+- **deps**: override css-select to 7 to clear domutils advisories (#994) (04ea8cc)
+
 ## [0.41.51] - 2026-11-17
 
 ### Fixed
