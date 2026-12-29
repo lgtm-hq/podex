@@ -164,7 +164,7 @@ def test_exception_namespace_cannot_put_unvalidated_text_in_logs(
     )
     assert_that(caplog.text).does_not_contain(_PRIVATE_VALUE)
     captured = caplog.records[-1].exc_info
-    if captured is None or captured[1] is None:
+    if not captured or captured[1] is None:
         raise AssertionError("Expected a logged exception object")
     assert_that(type(captured[1]).__module__).is_equal_to("builtins")
 
