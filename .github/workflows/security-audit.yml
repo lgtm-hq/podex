@@ -32,7 +32,7 @@ jobs:
     with:
       job-name: "🔐 Security Audit"
       # yamllint disable-line rule:line-length
-      lintro-image: ghcr.io/lgtm-hq/py-lintro:0.195.2@sha256:013193827d5882aadaf29b4622acef26bbe70ecdaec35bb165606e0115997f18
+      lintro-image: ghcr.io/lgtm-hq/py-lintro:0.195.3@sha256:4485e16aca7c381181e58e7f15585e4928a734e9db0bc0e656073b4875139339
       upload-comment-artifact: ${{ github.event_name == 'pull_request' }}
       egress-policy: block
       egress-preset: quality
