@@ -7,7 +7,7 @@ dist/
 
 # Coverage and test reports
 coverage/
-vitest-junit.xml
+vitest-results.json
 
 # Environment
 .env
