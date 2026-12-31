@@ -47,7 +47,7 @@ EOF
   run bash "${SCRIPT}"
   [ "${status}" -eq 0 ]
   grep -qx "sync" "${UV_LOG}"
-  grep -qx "run pytest tests -m postgres --require-postgres -ra" "${UV_LOG}"
+  grep -qx -- "run pytest tests -m postgres --require-postgres -ra --json-report --json-report-file=postgres-results.json" "${UV_LOG}"
 }
 
 @test "propagates a failing test run" {

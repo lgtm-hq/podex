@@ -24,13 +24,22 @@ concurrency:
 jobs:
   frontend:
     # yamllint disable-line rule:line-length
-    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-test-node-custom.yml@cb1e72832766e57d03440b666c40aba5cb6d3111 # v0.132.0
+    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-test-node-custom.yml@f28d25a95461c0506066d39ae3a8fd01c9419191 # v0.135.0
     with:
       package-manager: bun
       working-directory: frontend
-      # astro check then vitest with coverage (threshold in vitest.config.ts);
-      # the && short-circuits so a check failure also fails the job.
-      test-command: "bun run check && bun run test:coverage"
+      # astro check and the API type check. A failure fails the job before the
+      # tests, and the report names this step.
+      pre-test-command: "bun run check"
+      # vitest with coverage (threshold in vitest.config.ts). The JUnit file gives
+      # the report its counts and the names of failed tests. Not vitest's JSON:
+      # lgtm-ci 0.135.0 cannot read it together with `typecheck` (vitest.config.ts).
+      test-command: >-
+        bun run test:coverage --reporter=default --reporter=junit
+        --outputFile.junit=vitest-junit.xml
+      test-report-path: vitest-junit.xml
+      test-report-format: junit
+      test-tool: vitest
       coverage: true
       job-name: "🎨 Frontend Checks"
       node-version: "26"
@@ -50,7 +59,7 @@ jobs:
     needs: [frontend]
     if: failure() && github.ref == 'refs/heads/main'
     # yamllint disable-line rule:line-length
-    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-main-failure-notifier.yml@cb1e72832766e57d03440b666c40aba5cb6d3111 # v0.132.0
+    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-main-failure-notifier.yml@f28d25a95461c0506066d39ae3a8fd01c9419191 # v0.135.0
     permissions:
       actions: read
       contents: read

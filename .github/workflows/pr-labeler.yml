@@ -11,7 +11,7 @@ permissions: {}
 jobs:
   label:
     # yamllint disable-line rule:line-length
-    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-pr-labeler.yml@cb1e72832766e57d03440b666c40aba5cb6d3111 # v0.132.0
+    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-pr-labeler.yml@f28d25a95461c0506066d39ae3a8fd01c9419191 # v0.135.0
     with:
       job-name: "🏷️ Auto Label PR"
       configuration-path: .github/labeler.yml
