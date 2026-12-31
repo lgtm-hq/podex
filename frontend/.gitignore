@@ -5,8 +5,9 @@ node_modules/
 dist/
 .astro/
 
-# Coverage
+# Coverage and test reports
 coverage/
+vitest-results.json
 
 # Environment
 .env

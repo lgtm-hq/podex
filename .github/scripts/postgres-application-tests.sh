@@ -39,5 +39,7 @@ uv sync
 echo "::endgroup::"
 
 echo "::group::PostgreSQL-marked tests"
-uv run pytest tests -m postgres --require-postgres -ra
+# test-ci.yml shows this report on the page of the run.
+uv run pytest tests -m postgres --require-postgres -ra \
+	--json-report --json-report-file=postgres-results.json
 echo "::endgroup::"

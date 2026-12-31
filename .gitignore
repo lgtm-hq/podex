@@ -345,6 +345,9 @@ dist
 .lintro/
 coverage.json
 
+# Report of .github/scripts/postgres-application-tests.sh
+/backend/postgres-results.json
+
 # act secrets file (DO NOT COMMIT)
 .secrets
 *.db

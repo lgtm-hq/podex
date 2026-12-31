@@ -15,7 +15,7 @@ concurrency:
 jobs:
   auto-tag:
     # yamllint disable-line rule:line-length
-    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-release-auto-tag.yml@cb1e72832766e57d03440b666c40aba5cb6d3111 # v0.132.0
+    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-release-auto-tag.yml@c57d2b3e89483b3ea617036ee715c4c7e7a874af # v0.135.1
     with:
       # Default version-source (commit) reads the version from the merged
       # `chore(release): version X.Y.Z` commit — language-agnostic, so no
